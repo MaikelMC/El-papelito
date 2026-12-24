@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, ErrorText, Screen, ScreenHeader } from '../components/ui';
+import { Check, Close, Pencil, Plus, Trash } from '../components/icons';
+import { Button, ErrorText, IconButton, Screen, ScreenHeader } from '../components/ui';
 import { MIN_PLAYERS } from '../game/logic';
 import { useGame } from '../store/gameStore';
 
@@ -41,111 +42,120 @@ export function PlayersScreen() {
         title="Jugadores"
         subtitle={`Mínimo ${MIN_PLAYERS} y siempre un número par.`}
         onBack={() => goTo('home')}
+        meta={<span className="chip">{players.length}</span>}
       />
 
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
         <input
           className="field"
           placeholder="Nombre del jugador"
+          aria-label="Nombre del jugador"
           value={name}
           maxLength={18}
           autoComplete="off"
+          autoCapitalize="words"
+          enterKeyHint="done"
           onChange={(e) => {
             setName(e.target.value);
             setError(null);
           }}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
         />
-        <Button size="md" className="shrink-0 px-5" onClick={submit}>
+        <Button size="md" className="shrink-0 px-4" onClick={submit}>
+          <Plus size={20} />
           Añadir
         </Button>
       </div>
       {error && <ErrorText>{error}</ErrorText>}
 
-      <ul className="mt-4 flex-1 space-y-2">
+      <ul className="stagger mt-4 flex-1 space-y-2">
         {players.map((p, i) => (
-          <li
-            key={p.id}
-            className="card flex items-center gap-3 py-3 animate-slideIn"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-violet-500/15 text-sm font-bold text-violet-600 dark:text-violet-300">
+          <li key={p.id} className="card flex items-center gap-3 py-2.5 pl-3 pr-2">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent-ink">
               {i + 1}
             </span>
             {editingId === p.id ? (
-              <input
-                className="field h-10 flex-1 py-0 text-base"
-                value={editName}
-                maxLength={18}
-                autoFocus
-                onChange={(e) => {
-                  setEditName(e.target.value);
-                  setError(null);
-                }}
-                onKeyDown={(e) => e.key === 'Enter' && saveEdit()}
-              />
-            ) : (
-              <span className="flex-1 truncate text-lg font-semibold">{p.name}</span>
-            )}
-
-            {editingId === p.id ? (
               <>
-                <button
-                  className="rounded-lg px-2 py-1 text-sm font-semibold text-violet-600"
+                <input
+                  className="field h-11 flex-1 px-3"
+                  value={editName}
+                  maxLength={18}
+                  autoFocus
+                  aria-label={`Nuevo nombre para ${p.name}`}
+                  onChange={(e) => {
+                    setEditName(e.target.value);
+                    setError(null);
+                  }}
+                  onKeyDown={(e) => e.key === 'Enter' && saveEdit()}
+                />
+                <IconButton
+                  label="Guardar"
                   onClick={saveEdit}
+                  className="border-transparent bg-emerald-600 text-white"
                 >
-                  Guardar
-                </button>
-                <button
-                  className="rounded-lg px-2 py-1 text-sm text-black/40 dark:text-white/40"
+                  <Check size={20} />
+                </IconButton>
+                <IconButton
+                  label="Cancelar"
                   onClick={() => {
                     setEditingId(null);
                     setError(null);
                   }}
                 >
-                  Cancelar
-                </button>
+                  <Close size={20} />
+                </IconButton>
               </>
             ) : (
               <>
-                <button
-                  aria-label={`Editar ${p.name}`}
-                  className="rounded-lg px-2 py-1 text-black/40 dark:text-white/40"
+                <span className="min-w-0 flex-1 truncate text-[1.05rem] font-semibold">
+                  {p.name}
+                </span>
+                <IconButton
+                  label={`Editar ${p.name}`}
                   onClick={() => {
                     setEditingId(p.id);
                     setEditName(p.name);
                     setError(null);
                   }}
                 >
-                  ✏️
-                </button>
-                <button
-                  aria-label={`Eliminar ${p.name}`}
-                  className="rounded-lg px-2 py-1 text-rose-500"
+                  <Pencil size={19} />
+                </IconButton>
+                <IconButton
+                  label={`Eliminar ${p.name}`}
                   onClick={() => removePlayer(p.id)}
+                  className="text-[#b3261e]"
                 >
-                  ✕
-                </button>
+                  <Trash size={19} />
+                </IconButton>
               </>
             )}
           </li>
         ))}
 
         {players.length === 0 && (
-          <li className="mt-8 text-center text-black/40 dark:text-white/40">
-            Aún no hay jugadores. Añade el primero.
+          <li className="mt-6 flex flex-col items-center gap-2 rounded-card border border-dashed border-line/20 px-6 py-10 text-center">
+            <span className="text-muted">Aún no hay jugadores.</span>
+            <span className="text-sm text-muted">Escribe un nombre arriba y pulsa Añadir.</span>
           </li>
         )}
       </ul>
 
-      <div className="sticky bottom-0 mt-4 space-y-2 bg-gradient-to-t from-[#fdf6ec] via-[#fdf6ec] to-transparent pt-2 dark:from-[#0b1020] dark:via-[#0b1020]">
+      <div className="dock space-y-2">
         {odd && (
-          <p className="rounded-xl bg-amber-400/20 px-3 py-2 text-sm font-semibold text-amber-700 dark:text-amber-300">
+          <p className="rounded-xl bg-amber-500/15 px-3 py-2 text-sm font-semibold text-amber-700 dark:text-amber-300">
             Hay un número impar de jugadores: falta o sobra uno.
           </p>
         )}
         {!odd && !enough && (
-          <p className="text-center text-sm text-black/50 dark:text-white/50">
-            Faltan {MIN_PLAYERS - players.length} jugador(es) para empezar.
+          <p className="text-center text-sm text-muted">
+            {players.length === 0
+              ? `Necesitas al menos ${MIN_PLAYERS} jugadores.`
+              : `Faltan ${MIN_PLAYERS - players.length} para empezar.`}
+          </p>
+        )}
+        {canContinue && (
+          <p className="text-center text-sm text-muted">
+            {players.length} jugadores · {players.length / 2} parejas
           </p>
         )}
         <Button

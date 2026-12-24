@@ -26,7 +26,7 @@ export default function App() {
 
   const Current = SCREENS[screen];
   return (
-    <div key={screen} className="h-full animate-slideIn">
+    <div key={screen} className="min-h-[100dvh] animate-screenIn">
       <Current />
     </div>
   );

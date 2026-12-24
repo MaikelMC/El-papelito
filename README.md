@@ -7,7 +7,7 @@ Juego de mímica por parejas para jugar en persona con **un solo móvil** que se
 - Vite + React + TypeScript + Tailwind CSS
 - Zustand (con `persist` en `localStorage`)
 - Vitest para la lógica pura
-- PWA básica (manifest + iconos) para "Añadir a pantalla de inicio"
+- PWA instalable con `vite-plugin-pwa`: la primera carga guarda la app y después funciona sin conexión
 
 ## Probarlo en local
 
@@ -27,6 +27,17 @@ npm run preview # sirve el build en local
 ```
 
 > El hash del PIN usa `crypto.subtle`, que el navegador solo activa en `localhost` o HTTPS. En Vercel funciona sin más.
+
+## Jugar en el móvil (PWA)
+
+El service worker solo se genera en el build, así que para probar la instalación usa `npm run preview`, no `npm run dev`.
+
+1. Publica la app en Vercel (o abre el `preview` desde el móvil en la misma red).
+2. Abre la URL en el navegador del móvil y espera a que cargue del todo.
+3. Añádela a la pantalla de inicio: en Android, menú → "Instalar aplicación"; en iPhone, Compartir → "Añadir a pantalla de inicio".
+4. Ábrela desde el icono. A partir de ahí arranca sin red, con las fuentes y los archivos ya guardados.
+
+Si cambias el código, sube la versión: el service worker nuevo se instala y la app se actualiza al volver a abrirla.
 
 ## Desplegar en Vercel
 
@@ -65,7 +76,7 @@ src/
   game/        lógica pura y testeable (sorteo, turnos, bote, puntos, validación, PIN)
   store/       estado global con Zustand + persistencia
   screens/     una pantalla por paso del flujo
-  components/  piezas reutilizables (ruleta, esquema de mesa, confeti, UI)
+  components/  piezas reutilizables (ruleta, esquema de mesa, confeti, iconos, UI)
   hooks/       Wake Lock
   lib/         pitido (Web Audio) y vibración
 ```

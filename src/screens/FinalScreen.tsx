@@ -1,4 +1,5 @@
 import { Confetti } from '../components/Confetti';
+import { Trophy } from '../components/icons';
 import { Button, Screen } from '../components/ui';
 import { rankPairs } from '../game/logic';
 import { pairColor, playerById, useGame } from '../store/gameStore';
@@ -15,27 +16,24 @@ export function FinalScreen() {
   return (
     <Screen>
       <Confetti />
-      <div className="flex flex-1 flex-col items-center justify-center text-center">
-        <div className="text-6xl">🏆</div>
-        <p className="mt-3 text-sm font-semibold uppercase tracking-widest text-black/50 dark:text-white/50">
-          Pareja ganadora
-        </p>
-        <h1
-          className="mt-1 font-display text-4xl font-extrabold"
-          style={{ color: winners ? pairColor(winners.pairId) : undefined }}
-        >
+      <section className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-soft text-accent-ink animate-pop">
+          <Trophy size={32} />
+        </span>
+        <p className="label mt-4">Pareja ganadora</p>
+        <h1 className="mt-1 max-w-[20ch] font-display text-3xl font-extrabold leading-tight">
           {winnerNames}
         </h1>
-        <p className="mt-2 font-display text-2xl font-bold">
+        <p className="mt-1 font-display text-xl font-bold text-muted">
           {winners?.points ?? 0} puntos
         </p>
-      </div>
+      </section>
 
-      <ol className="space-y-2">
+      <ol className="stagger space-y-2">
         {ranked.map((entry, index) => {
           const color = pairColor(entry.pairId);
           return (
-            <li key={entry.pairId} className="card flex items-center gap-3 py-3">
+            <li key={entry.pairId} className="card flex items-center gap-3 px-3 py-2.5">
               <span
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold text-white"
                 style={{ backgroundColor: color }}
@@ -44,7 +42,7 @@ export function FinalScreen() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">Pareja {entry.pairId}</p>
-                <p className="truncate text-xs text-black/50 dark:text-white/50">
+                <p className="truncate text-xs text-muted">
                   {entry.players
                     .map((p) => `${playerById(players, p.playerId)?.name}: ${p.points}`)
                     .join(' · ')}
@@ -58,7 +56,7 @@ export function FinalScreen() {
         })}
       </ol>
 
-      <div className="mt-5 flex flex-col gap-2">
+      <div className="dock mt-3 flex flex-col gap-2">
         <Button size="xl" className="w-full" onClick={revanche}>
           Revancha con las mismas parejas
         </Button>

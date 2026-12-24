@@ -1,4 +1,4 @@
-const COLORS = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#14b8a6'];
+const COLORS = ['#b93f36', '#a86b1e', '#0f766e', '#37507a', '#7b3f5b', '#4f6b2f'];
 
 /** Confeti ligero: solo CSS, sin librerías. */
 export function Confetti({ pieces = 24 }: { pieces?: number }) {

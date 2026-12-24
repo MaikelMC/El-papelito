@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Button, ErrorText, Screen, ScreenHeader, Sheet } from '../components/ui';
+import { ChevronRight } from '../components/icons';
+import { Avatar, Button, ErrorText, Progress, Screen, ScreenHeader, Sheet } from '../components/ui';
 import { WORDS_PER_PLAYER, isValidPin, validateWord } from '../game/logic';
 import { normalizeWord } from '../game/words';
 import { useGame } from '../store/gameStore';
@@ -116,18 +117,13 @@ export function WordsScreen() {
       />
 
       <div className="mb-3 flex items-center gap-3">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-violet-600 to-rose-500 transition-all duration-500"
-            style={{ width: `${players.length ? (readyCount / players.length) * 100 : 0}%` }}
-          />
-        </div>
-        <span className="whitespace-nowrap text-sm font-bold text-black/60 dark:text-white/60">
-          {readyCount}/{players.length} listos
+        <Progress value={players.length ? (readyCount / players.length) * 100 : 0} tone={allReady ? 'ok' : 'accent'} />
+        <span className="whitespace-nowrap text-sm font-bold text-muted">
+          {readyCount}/{players.length}
         </span>
       </div>
 
-      <ul className="flex-1 space-y-2 overflow-y-auto">
+      <ul className="stagger flex-1 space-y-2 overflow-y-auto pb-2">
         {players.map((p) => {
           const done = (wordsByPlayer[p.id]?.length ?? 0) === WORDS_PER_PLAYER;
           return (
@@ -135,52 +131,41 @@ export function WordsScreen() {
               <button
                 onClick={() => openPlayer(p.id)}
                 aria-label={p.name}
-                className="card flex w-full items-center gap-3 py-3 text-left transition active:scale-[0.99]"
+                className="card press flex w-full items-center gap-3 py-2.5 pl-3 pr-2 text-left"
               >
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                    done
-                      ? 'bg-emerald-500 text-white'
-                      : 'bg-violet-500/15 text-violet-600 dark:text-violet-300'
-                  }`}
-                >
-                  {done ? '✓' : p.name.charAt(0).toUpperCase()}
+                <Avatar name={p.name} done={done} />
+                <span className="min-w-0 flex-1 truncate text-[1.05rem] font-semibold">{p.name}</span>
+                <span className="shrink-0 text-sm font-semibold text-muted">
+                  {done ? 'Listo' : 'Escribir'}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-lg font-semibold">{p.name}</span>
-                <span className="shrink-0 text-sm font-semibold text-black/40 dark:text-white/50">
-                  {done ? 'Listo' : 'Escribir →'}
-                </span>
+                <ChevronRight size={18} className="shrink-0 text-muted/60" />
               </button>
             </li>
           );
         })}
       </ul>
 
-      <div className="mt-4">
+      <div className="dock mt-2">
         {allReady ? (
-          <div className="animate-pop space-y-2">
-            <p className="text-center font-display text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
-              ¡Partida lista!
+          <div className="animate-pop space-y-3">
+            <p className="text-center text-sm font-bold text-emerald-700 dark:text-emerald-400">
+              Palabras guardadas. Ahora cada uno ve las suyas.
             </p>
             <Button size="xl" className="w-full" onClick={() => goTo('unlock')}>
               Ver mis palabras
             </Button>
           </div>
         ) : (
-          <p className="text-center text-sm text-black/50 dark:text-white/50">
-            Pasa el móvil a cada jugador. Las palabras quedan ocultas al guardar.
+          <p className="pb-2 text-center text-sm text-muted">
+            Pasa el móvil a cada jugador. Sus palabras quedan ocultas al guardar.
           </p>
         )}
       </div>
 
-      <Sheet
-        open={Boolean(activePlayer)}
-        onClose={close}
-        title={activePlayer?.name ?? ''}
-      >
+      <Sheet open={Boolean(activePlayer)} onClose={close} title={activePlayer?.name ?? ''}>
         {step === 'pin' && (
           <div className="space-y-3">
-            <p className="text-sm text-black/60 dark:text-white/60">
+            <p className="text-sm leading-relaxed text-muted">
               {alreadyHasWords
                 ? 'Introduce tu PIN para ver y cambiar tus palabras.'
                 : 'Crea un PIN de 4 dígitos. Lo usarás para ver tus palabras sin que nadie más las vea.'}
@@ -192,6 +177,7 @@ export function WordsScreen() {
               maxLength={4}
               autoFocus
               placeholder="••••"
+              aria-label="PIN"
               value={pin}
               onChange={(e) => {
                 setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
@@ -204,6 +190,7 @@ export function WordsScreen() {
                 inputMode="numeric"
                 maxLength={4}
                 placeholder="repite el PIN"
+                aria-label="Repite el PIN"
                 value={pinConfirm}
                 onChange={(e) => {
                   setPinConfirm(e.target.value.replace(/\D/g, '').slice(0, 4));
@@ -220,19 +207,21 @@ export function WordsScreen() {
 
         {step === 'words' && (
           <div className="space-y-3">
-            <p className="text-sm text-black/60 dark:text-white/60">
-              Una sola palabra por línea. Sin nombres propios. Escribe en minúsculas.
+            <p className="text-sm leading-relaxed text-muted">
+              Una sola palabra, sin nombres propios. Da igual mayúsculas o tildes.
             </p>
             {words.map((word, index) => (
               <div key={index}>
                 <input
                   className="field"
                   placeholder={`Palabra ${index + 1}`}
+                  aria-label={`Palabra ${index + 1}`}
                   value={word}
                   maxLength={20}
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
+                  enterKeyHint={index === words.length - 1 ? 'done' : 'next'}
                   onChange={(e) => {
                     const next = words.slice();
                     next[index] = e.target.value;

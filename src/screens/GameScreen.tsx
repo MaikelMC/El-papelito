@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { Check, Clock, Quiet, Swap } from '../components/icons';
 import { Button } from '../components/ui';
 import { TURN_SECONDS, rankPairs } from '../game/logic';
 import { useWakeLock } from '../hooks/useWakeLock';
@@ -12,17 +13,32 @@ import {
   useGame,
 } from '../store/gameStore';
 
+const GAME_BG = '#14110f';
+
 export function GameScreen() {
   const phase = useGame((s) => s.phase);
   useWakeLock(phase === 'playing' || phase === 'handoff');
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col overflow-hidden bg-[#0b1020] text-white">
-      {phase === 'playing' && <PlayArea />}
-      {phase === 'handoff' && <Handoff />}
-      {phase === 'timeup' && <TimeUp />}
-      {phase === 'pass' && <PassScreen />}
-      {phase === 'scoreboard' && <Scoreboard />}
+    <div
+      className="fixed inset-0 z-30 flex flex-col overflow-hidden text-[#f6efe6]"
+      style={{ backgroundColor: GAME_BG }}
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-70"
+        style={{
+          background:
+            'radial-gradient(120% 60% at 50% -10%, rgba(226,113,95,0.22), transparent 70%), radial-gradient(90% 50% at 50% 110%, rgba(255,255,255,0.06), transparent 70%)',
+        }}
+      />
+      <div className="relative z-10 flex flex-1 flex-col">
+        {phase === 'playing' && <PlayArea />}
+        {phase === 'handoff' && <Handoff />}
+        {phase === 'timeup' && <TimeUp />}
+        {phase === 'pass' && <PassScreen />}
+        {phase === 'scoreboard' && <Scoreboard />}
+      </div>
     </div>
   );
 }
@@ -39,7 +55,7 @@ function useCurrentTurn() {
     player: playerById(players, currentId),
     partner: playerById(players, partnerId),
     pair,
-    color: pair ? pairColor(pair.id) : '#7c3aed',
+    color: pair ? pairColor(pair.id) : '#e2715f',
   };
 }
 
@@ -47,20 +63,21 @@ function TurnHeader() {
   const { player, partner, pair, color } = useCurrentTurn();
   return (
     <header className="px-5 pt-6 text-center">
-      <p className="text-sm font-semibold uppercase tracking-widest text-white/50">
+      <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-white/45">
         Le toca a
       </p>
-      <h1 className="mt-1 truncate font-display text-3xl font-extrabold">
+      <h1 className="mt-1 truncate font-display text-[1.9rem] font-extrabold leading-tight">
         {player?.name ?? '—'}
       </h1>
-      <p className="mt-1 text-base text-white/70">
-        Pareja{' '}
-        <span className="font-bold" style={{ color }}>
-          {pair?.id}
-        </span>{' '}
-        · adivina{' '}
-        <span className="font-bold text-white">{partner?.name ?? '—'}</span>
-      </p>
+      <div className="mt-2 flex items-center justify-center gap-2 text-sm text-white/60">
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wide text-white"
+          style={{ backgroundColor: color }}
+        >
+          Pareja {pair?.id}
+        </span>
+        <span className="truncate">Adivina {partner?.name ?? '—'}</span>
+      </div>
     </header>
   );
 }
@@ -70,14 +87,18 @@ function Handoff() {
   return (
     <div className="flex flex-1 flex-col">
       <TurnHeader />
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-        <div className="text-6xl">🤫</div>
-        <p className="text-lg text-white/70">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-white/8 text-white/80 ring-1 ring-white/10">
+          <Quiet size={36} />
+        </span>
+        <p className="max-w-[36ch] text-base leading-relaxed text-white/65">
           {resumed
             ? 'La partida se reanuda aquí. Que nadie mire la pantalla.'
             : 'Pasa el móvil a quien describe. Los demás, mirad para otro lado.'}
         </p>
-        <p className="text-sm text-white/40">Quedan {pot.length} palabras en el bote.</p>
+        <span className="chip border-white/15 bg-white/10 text-white/75">
+          Quedan {pot.length} palabras en el bote
+        </span>
       </div>
       <div className="px-5 pb-8">
         <Button size="xl" className="w-full" onClick={startTurn}>
@@ -163,21 +184,23 @@ function PlayArea() {
     <div className="no-select flex flex-1 flex-col">
       <TurnHeader />
 
-      <div className="px-5 pt-4">
-        <div className="mb-1 flex items-baseline justify-between">
+      <div className="px-5 pt-5">
+        <div className="mb-1.5 flex items-baseline justify-between">
           <span
-            className={`font-display text-3xl font-extrabold tabular-nums ${
-              danger ? 'text-rose-400' : 'text-white'
+            className={`font-display text-3xl font-extrabold tabular-nums transition-colors ${
+              danger ? 'text-[#ff8b7a]' : 'text-white'
             }`}
           >
             {seconds}s
           </span>
-          <span className="text-sm text-white/40">{pot.length} en el bote</span>
+          <span className="text-xs font-semibold uppercase tracking-widest text-white/40">
+            {pot.length} en el bote
+          </span>
         </div>
-        <div className="h-3 overflow-hidden rounded-full bg-white/10">
+        <div className="h-2 overflow-hidden rounded-full bg-white/12">
           <div
-            className={`h-full rounded-full transition-[background-color] ${
-              danger ? 'bg-rose-500' : 'bg-gradient-to-r from-violet-500 to-emerald-400'
+            className={`h-full rounded-full transition-[width,background-color] duration-200 ease-linear ${
+              danger ? 'bg-[#f0553f]' : 'bg-[#e2a15f]'
             }`}
             style={{ width: `${progress * 100}%` }}
           />
@@ -190,24 +213,27 @@ function PlayArea() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="flex h-72 w-full max-w-sm touch-none flex-col items-center justify-center rounded-[2rem] bg-white px-6 text-center shadow-2xl"
+          className="flex h-72 w-full max-w-sm touch-none select-none flex-col items-center justify-center rounded-[1.75rem] px-6 text-center"
           style={{
+            background: 'linear-gradient(160deg, #fffdf8 0%, #f4ebdc 100%)',
+            color: '#1b1714',
+            boxShadow: '0 30px 60px -30px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.08)',
             transform: `translateX(${dx}px) rotate(${dx / 24}deg)`,
-            transition: dragging ? 'none' : 'transform 220ms ease-out',
+            transition: dragging ? 'none' : 'transform 320ms cubic-bezier(0.16,1,0.3,1)',
             opacity: 1 - Math.min(Math.abs(dx) / 600, 0.4),
           }}
         >
-          <span className="mb-2 text-xs font-bold uppercase tracking-widest text-black/30">
+          <span className="mb-3 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-[#1b1714]/35">
             Adivina la palabra
           </span>
           <span
             key={currentWord}
-            className="animate-pop break-words font-display text-5xl font-extrabold lowercase text-[#1a1330]"
+            className="animate-pop break-words font-display text-[3rem] font-extrabold lowercase leading-none"
           >
             {currentWord ?? ''}
           </span>
-          <span className="mt-6 text-sm font-semibold text-emerald-600">
-            ← desliza si aciertan
+          <span className="mt-7 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700">
+            <span>←</span> desliza si aciertan
           </span>
         </div>
       </div>
@@ -215,9 +241,10 @@ function PlayArea() {
       <div className="px-5 pb-8">
         <Button
           size="xl"
-          className="w-full !bg-emerald-500 !from-emerald-500 !to-emerald-400"
+          className="w-full !bg-emerald-600 !text-white [box-shadow:0_10px_30px_-12px_rgba(5,150,105,0.9)]"
           onClick={accept}
         >
+          <Check size={26} />
           Acertada
         </Button>
       </div>
@@ -233,11 +260,18 @@ function TimeUp() {
   }, [goPass]);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-rose-600/95 px-6 text-center">
-      <div className="text-7xl">⏰</div>
+    <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-[#b3261e] px-6 text-center">
+      <span className="animate-pop flex h-20 w-20 items-center justify-center rounded-full bg-white/15">
+        <Clock size={40} />
+      </span>
       <h2 className="font-display text-5xl font-extrabold">¡Tiempo!</h2>
-      <p className="text-lg text-white/85">La palabra vuelve al bote.</p>
-      <Button size="lg" variant="ghost" className="mt-4 !border-white/40 !bg-white/10 !text-white" onClick={goPass}>
+      <p className="text-base text-white/85">La palabra vuelve al bote.</p>
+      <Button
+        size="lg"
+        variant="ghost"
+        className="mt-3 !border-white/30 !bg-white/10 !text-white"
+        onClick={goPass}
+      >
         Continuar
       </Button>
     </div>
@@ -256,13 +290,15 @@ function PassScreen() {
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-      <div className="mb-4 text-6xl">📲</div>
-      <p className="text-sm font-semibold uppercase tracking-widest text-white/50">
+      <span className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-white/8 text-white/80 ring-1 ring-white/10">
+        <Swap size={36} />
+      </span>
+      <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-white/45">
         Pasa el móvil a
       </p>
       <h2 className="mt-2 font-display text-4xl font-extrabold">{nextPlayer?.name ?? '—'}</h2>
       {pot.length === 0 && (
-        <p className="mt-4 rounded-2xl bg-amber-400/20 px-4 py-2 text-sm font-semibold text-amber-200">
+        <p className="mt-4 rounded-2xl bg-amber-400/15 px-4 py-2 text-sm font-semibold text-amber-200">
           No quedan palabras en el bote.
         </p>
       )}
@@ -287,15 +323,15 @@ function Scoreboard() {
   return (
     <div className="flex flex-1 flex-col overflow-y-auto px-5 pb-8 pt-6">
       <h2 className="text-center font-display text-3xl font-extrabold">Marcador</h2>
-      <p className="mt-1 text-center text-sm text-white/50">
+      <p className="mt-1 text-center text-sm text-white/45">
         Quedan {pot.length} palabras en el bote
       </p>
 
-      <ol className="mt-5 space-y-3">
+      <ol className="stagger mt-5 space-y-2.5">
         {ranked.map((entry, index) => {
           const color = pairColor(entry.pairId);
           return (
-            <li key={entry.pairId} className="rounded-2xl bg-white/5 p-4">
+            <li key={entry.pairId} className="rounded-2xl bg-white/6 p-4 ring-1 ring-white/10">
               <div className="flex items-center gap-3">
                 <span
                   className="flex h-9 w-9 items-center justify-center rounded-full font-bold text-white"
@@ -310,7 +346,7 @@ function Scoreboard() {
                   {entry.points}
                 </span>
               </div>
-              <ul className="mt-2 space-y-1 pl-12 text-sm text-white/60">
+              <ul className="mt-2 space-y-1 pl-12 text-sm text-white/55">
                 {entry.players.map((p) => (
                   <li key={p.playerId} className="flex justify-between gap-3">
                     <span className="truncate">{playerById(players, p.playerId)?.name}</span>

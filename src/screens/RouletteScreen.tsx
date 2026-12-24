@@ -36,9 +36,10 @@ export function RouletteScreen() {
         title="Ruleta de parejas"
         subtitle={revealed ? 'Estas son las parejas de la partida.' : 'Girando…'}
         onBack={revealed ? () => goTo('players') : undefined}
+        meta={<span className="chip">{players.length}</span>}
       />
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-6">
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 py-2">
         <Wheel
           labels={players.map((p) => p.name)}
           rotation={rotation}
@@ -46,28 +47,25 @@ export function RouletteScreen() {
         />
 
         {!revealed ? (
-          <p className="animate-pulse font-display text-lg font-bold text-violet-600 dark:text-violet-300">
+          <p className="animate-breathe font-display text-lg font-bold text-accent">
             Mezclando nombres…
           </p>
         ) : (
-          <ul className="grid w-full grid-cols-1 gap-2">
-            {pairs.map((pair, i) => {
+          <ul className="stagger w-full space-y-2">
+            {pairs.map((pair) => {
               const a = playerById(players, pair.playerIds[0]);
               const b = playerById(players, pair.playerIds[1]);
               const color = pairColor(pair.id);
               return (
                 <li
                   key={pair.id}
-                  className="flex items-center gap-3 rounded-2xl px-4 py-3 text-white opacity-0 animate-pop"
-                  style={{
-                    backgroundColor: color,
-                    animationDelay: `${i * 220}ms`,
-                  }}
+                  className="flex items-center gap-3 rounded-2xl px-3.5 py-3 text-white"
+                  style={{ backgroundColor: color }}
                 >
-                  <span className="rounded-full bg-black/20 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide">
-                    Pareja {pair.id}
+                  <span className="rounded-full bg-black/20 px-2.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wide">
+                    {pair.id}
                   </span>
-                  <span className="truncate text-lg font-bold">
+                  <span className="truncate text-[1.05rem] font-bold">
                     {a?.name} <span className="opacity-70">y</span> {b?.name}
                   </span>
                 </li>
@@ -77,23 +75,29 @@ export function RouletteScreen() {
         )}
       </div>
 
-      {revealed && (
-        <div className="mt-5 flex flex-col gap-2">
-          <Button
-            size="xl"
-            onClick={() => {
-              useGame.setState({ pairs: [], turnOrder: [] });
-              started.current = true;
-              spin();
-            }}
-          >
-            Volver a sortear
-          </Button>
-          <Button size="lg" variant="ghost" onClick={() => goTo('order')}>
-            Continuar
-          </Button>
-        </div>
-      )}
+      <div className="dock mt-2 flex flex-col gap-2">
+        {revealed ? (
+          <>
+            <Button size="xl" className="w-full" onClick={() => goTo('order')}>
+              Continuar
+            </Button>
+            <Button
+              size="lg"
+              variant="ghost"
+              className="w-full"
+              onClick={() => {
+                useGame.setState({ pairs: [], turnOrder: [] });
+                started.current = true;
+                spin();
+              }}
+            >
+              Volver a sortear
+            </Button>
+          </>
+        ) : (
+          <p className="pb-2 text-center text-sm text-muted">Un momento…</p>
+        )}
+      </div>
     </Screen>
   );
 }

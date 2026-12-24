@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, ErrorText, Screen, ScreenHeader, Sheet } from '../components/ui';
+import { ChevronRight, Clock } from '../components/icons';
+import { Avatar, Button, ErrorText, Progress, Screen, ScreenHeader, Sheet } from '../components/ui';
 import { useGame } from '../store/gameStore';
 
 const VIEW_SECONDS = 8;
@@ -16,6 +17,7 @@ export function UnlockScreen() {
 
   const activePlayer = players.find((p) => p.id === activeId);
   const allUnlocked = players.length > 0 && players.every((p) => unlocked.includes(p.id));
+  const seenCount = players.filter((p) => unlocked.includes(p.id)).length;
 
   useEffect(() => {
     if (!revealed) return;
@@ -64,7 +66,14 @@ export function UnlockScreen() {
         onBack={() => goTo('words')}
       />
 
-      <ul className="flex-1 space-y-2 overflow-y-auto">
+      <div className="mb-3 flex items-center gap-3">
+        <Progress value={players.length ? (seenCount / players.length) * 100 : 0} tone={allUnlocked ? 'ok' : 'accent'} />
+        <span className="whitespace-nowrap text-sm font-bold text-muted">
+          {seenCount}/{players.length}
+        </span>
+      </div>
+
+      <ul className="stagger flex-1 space-y-2 overflow-y-auto pb-2">
         {players.map((p) => {
           const done = unlocked.includes(p.id);
           return (
@@ -72,34 +81,27 @@ export function UnlockScreen() {
               <button
                 onClick={() => open(p.id)}
                 aria-label={p.name}
-                className="card flex w-full items-center gap-3 py-3 text-left transition active:scale-[0.99]"
+                className="card press flex w-full items-center gap-3 py-2.5 pl-3 pr-2 text-left"
               >
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                    done
-                      ? 'bg-emerald-500 text-white'
-                      : 'bg-violet-500/15 text-violet-600 dark:text-violet-300'
-                  }`}
-                >
-                  {done ? '✓' : p.name.charAt(0).toUpperCase()}
+                <Avatar name={p.name} done={done} />
+                <span className="min-w-0 flex-1 truncate text-[1.05rem] font-semibold">{p.name}</span>
+                <span className="shrink-0 text-sm font-semibold text-muted">
+                  {done ? 'Visto' : 'Ver PIN'}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-lg font-semibold">{p.name}</span>
-                <span className="shrink-0 text-sm font-semibold text-black/40 dark:text-white/50">
-                  {done ? 'Visto' : 'Ver PIN →'}
-                </span>
+                <ChevronRight size={18} className="shrink-0 text-muted/60" />
               </button>
             </li>
           );
         })}
       </ul>
 
-      <div className="mt-4">
+      <div className="dock mt-2">
         {allUnlocked ? (
           <Button size="xl" className="w-full animate-pop" onClick={startGame}>
-            ¡Empezar juego!
+            Empezar el juego
           </Button>
         ) : (
-          <p className="text-center text-sm text-black/50 dark:text-white/50">
+          <p className="pb-2 text-center text-sm text-muted">
             Cuando todos hayan visto sus palabras, podréis empezar.
           </p>
         )}
@@ -108,7 +110,7 @@ export function UnlockScreen() {
       <Sheet open={Boolean(activePlayer)} onClose={close} title={activePlayer?.name ?? ''}>
         {!revealed ? (
           <div className="space-y-3">
-            <p className="text-sm text-black/60 dark:text-white/60">
+            <p className="text-sm leading-relaxed text-muted">
               Introduce tu PIN para ver tus 5 palabras. Nadie más debe mirar la pantalla.
             </p>
             <input
@@ -117,6 +119,7 @@ export function UnlockScreen() {
               maxLength={4}
               autoFocus
               placeholder="••••"
+              aria-label="PIN"
               value={pin}
               onChange={(e) => {
                 setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
@@ -132,16 +135,18 @@ export function UnlockScreen() {
         ) : (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-black/60 dark:text-white/60">Memorízalas</p>
-              <span className="rounded-full bg-rose-500/15 px-3 py-1 text-sm font-bold text-rose-600 dark:text-rose-300">
+              <p className="text-sm text-muted">Memorízalas rápido</p>
+              <span className="chip gap-1 border-transparent bg-accent-soft text-accent-ink">
+                <Clock size={14} />
                 {seconds} s
               </span>
             </div>
-            <ul className="grid grid-cols-1 gap-2">
+            <Progress value={(seconds / VIEW_SECONDS) * 100} />
+            <ul className="stagger grid grid-cols-1 gap-2">
               {(wordsByPlayer[activeId ?? ''] ?? []).map((word) => (
                 <li
                   key={word}
-                  className="rounded-2xl bg-violet-500/10 px-4 py-3 text-center font-display text-2xl font-bold text-violet-700 dark:text-violet-200"
+                  className="rounded-2xl bg-accent-soft px-4 py-3 text-center font-display text-2xl font-bold lowercase text-accent-ink"
                 >
                   {word}
                 </li>
