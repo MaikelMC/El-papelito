@@ -5,6 +5,18 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: 'md' | 'lg' | 'xl';
 };
 
+// Nombres completos: con `btn-${size}` Tailwind no ve las clases y las elimina.
+const VARIANT_CLASS = {
+  primary: 'btn-primary',
+  ghost: 'btn-ghost',
+} as const;
+
+const SIZE_CLASS = {
+  md: 'btn-md',
+  lg: 'btn-lg',
+  xl: 'btn-xl',
+} as const;
+
 export function Button({
   variant = 'primary',
   size = 'lg',
@@ -13,7 +25,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={`${variant === 'primary' ? 'btn-primary' : 'btn-ghost'} btn-${size} ${className}`}
+      className={`${VARIANT_CLASS[variant]} ${SIZE_CLASS[size]} ${className}`}
       {...props}
     />
   );
@@ -34,7 +46,7 @@ export function ScreenHeader({
         <button
           onClick={onBack}
           aria-label="Volver"
-          className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white/70 text-lg dark:border-white/15 dark:bg-white/10"
+          className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white/70 text-lg dark:border-white/15 dark:bg-white/10"
         >
           ←
         </button>
@@ -87,7 +99,7 @@ export function Sheet({
           <button
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/5 text-lg dark:bg-white/10"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/5 text-lg dark:bg-white/10"
           >
             ✕
           </button>
