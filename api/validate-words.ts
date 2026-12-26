@@ -10,9 +10,9 @@ const API_KEY = process.env.OPENROUTER_API_KEY || process.env.API_KEY_IA || '';
 const MAX_WORDS = 10;
 const MAX_LENGTH = 30;
 
-const SYSTEM_PROMPT = `Eres el revisor de palabras de "El Papelito", un juego de mímica por parejas en español.
+const BASE_PROMPT = `Eres el revisor de palabras de "El Papelito", un juego de palabras por parejas en español.
 Recibes las palabras que escribió un jugador, una por línea. Revisa cada una.
-Una palabra VÁLIDA es una sola palabra en español, real, bien escrita, concreta y lo bastante específica para representarla con mímica (animales, objetos no obvios, oficios, acciones, lugares, personajes genéricos, conceptos).
+Una palabra VÁLIDA es una sola palabra en español, real, bien escrita, concreta y lo bastante específica para que el juego tenga gracia (animales, objetos no obvios, oficios, acciones, lugares, personajes genéricos, conceptos).
 Una palabra NO es válida si:
 - no existe en español, está mal escrita o es un disparate sin sentido
 - es demasiado simple: colores, partes del cuerpo, objetos de casa básicos (mesa, silla, vaso, agua), números, días de la semana, saludos o palabras vacías
@@ -21,6 +21,18 @@ Una palabra NO es válida si:
 Responde SOLO con JSON válido con esta forma exacta:
 {"words":[{"ok":true},{"ok":false,"reason":"motivo corto en español, máximo 60 caracteres"}]}
 El array debe tener exactamente el mismo número y orden que las palabras recibidas.`;
+
+const MIME_PROMPT = `
+Esta es la ronda de MÍMICA: solo se puede representar con gestos, sin hablar nunca y sin hacer ningún sonido.
+Marca además como NO válida cualquier palabra que no se pueda explicar solo con gestos:
+- sonidos y onomatopeyas (miau, boom), canciones o ruidos
+- palabras que necesiten decir algo o señalar con la voz
+- conceptos abstractos imposibles de ver (libertad, respeto, suerte, paciencia, justicia)
+Prefiere acciones, animales, oficios, objetos y escenas que se puedan actuar con el cuerpo y las manos.`;
+
+function buildPrompt(mode: unknown): string {
+  return mode === 'mime' ? `${BASE_PROMPT}\n${MIME_PROMPT}` : BASE_PROMPT;
+}
 
 function send(res: any, status: number, body: unknown) {
   res.statusCode = status;
@@ -77,12 +89,14 @@ export default async function handler(req: any, res: any) {
   }
 
   let words: string[];
+  let mode: unknown = 'word';
   try {
     const data = JSON.parse(await readBody(req));
     if (!Array.isArray(data?.words)) {
       send(res, 400, { error: 'Faltan las palabras.' });
       return;
     }
+    mode = data?.mode;
     words = data.words
       .filter((w: unknown): w is string => typeof w === 'string')
       .map((w: string) => w.trim())
@@ -116,7 +130,7 @@ export default async function handler(req: any, res: any) {
         max_tokens: 600,
         response_format: { type: 'json_object' },
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: buildPrompt(mode) },
           { role: 'user', content: words.join('\n') },
         ],
       }),

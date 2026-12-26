@@ -61,10 +61,11 @@ function useCurrentTurn() {
 
 function TurnHeader() {
   const { player, partner, pair, color } = useCurrentTurn();
+  const round = useGame((s) => s.round);
   return (
     <header className="px-5 pt-6 text-center">
       <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-white/45">
-        Le toca a
+        {round === 2 ? 'Ronda 2 · mímica' : 'Le toca a'}
       </p>
       <h1 className="mt-1 truncate font-display text-[1.9rem] font-extrabold leading-tight">
         {player?.name ?? '—'}
@@ -78,6 +79,11 @@ function TurnHeader() {
         </span>
         <span className="truncate">Adivina {partner?.name ?? '—'}</span>
       </div>
+      {round === 2 && (
+        <p className="mt-2 text-[0.625rem] font-bold uppercase tracking-[0.16em] text-[#e2a15f]">
+          Sin hablar y sin sonidos
+        </p>
+      )}
     </header>
   );
 }
@@ -118,6 +124,9 @@ function PlayArea() {
   const skipWord = useGame((s) => s.skipWord);
   const forfeitTurn = useGame((s) => s.forfeitTurn);
   const pot = useGame((s) => s.pot);
+  const round = useGame((s) => s.round);
+  // En la ronda de mímica no se puede pasar palabra.
+  const canPass = round === 1;
   const [confirmForfeit, setConfirmForfeit] = useState(false);
 
   const endsAt = useRef<number>(Date.now() + TURN_SECONDS * 1000);
@@ -206,7 +215,7 @@ function PlayArea() {
     startX.current = null;
     setDragging(false);
     if (dx <= -SWIPE_LIMIT) accept();
-    else if (dx >= SWIPE_LIMIT) discard();
+    else if (canPass && dx >= SWIPE_LIMIT) discard();
     else setDx(0);
   };
 
@@ -245,13 +254,15 @@ function PlayArea() {
         >
           Punto
         </span>
-        <span
-          aria-hidden
-          className="pointer-events-none absolute right-5 top-10 z-10 rounded-lg bg-[#a86b1e] px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white"
-          style={{ opacity: Math.max(0, Math.min(1, dx / SWIPE_LIMIT)) }}
-        >
-          Paso
-        </span>
+        {canPass && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute right-5 top-10 z-10 rounded-lg bg-[#a86b1e] px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white"
+            style={{ opacity: Math.max(0, Math.min(1, dx / SWIPE_LIMIT)) }}
+          >
+            Paso
+          </span>
+        )}
         <div
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -280,9 +291,11 @@ function PlayArea() {
             <span className="flex items-center gap-1.5 text-emerald-700">
               <span>←</span> aciertan
             </span>
-            <span className="flex items-center gap-1.5 text-[#a86b1e]">
-              pasan <span>→</span>
-            </span>
+            {canPass && (
+              <span className="flex items-center gap-1.5 text-[#a86b1e]">
+                pasan <span>→</span>
+              </span>
+            )}
           </span>
         </div>
       </div>
@@ -296,13 +309,15 @@ function PlayArea() {
           <Check size={26} />
           Acertada
         </Button>
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            onClick={discard}
-            className="h-11 rounded-xl border border-white/15 bg-white/8 text-sm font-bold text-white/75 transition active:scale-[0.97]"
-          >
-            Pasar palabra
-          </button>
+        <div className={`grid gap-2.5 ${canPass ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {canPass && (
+            <button
+              onClick={discard}
+              className="h-11 rounded-xl border border-white/15 bg-white/8 text-sm font-bold text-white/75 transition active:scale-[0.97]"
+            >
+              Pasar palabra
+            </button>
+          )}
           <button
             onClick={() => (confirmForfeit ? loseTurn() : setConfirmForfeit(true))}
             className={`h-11 rounded-xl border text-sm font-bold transition active:scale-[0.97] ${
@@ -383,6 +398,7 @@ function Scoreboard() {
   const pairs = useGame((s) => s.pairs);
   const scores = useGame((s) => s.scores);
   const pot = useGame((s) => s.pot);
+  const round = useGame((s) => s.round);
   const afterScoreboard = useGame((s) => s.afterScoreboard);
 
   const ranked = rankPairs(pairs, scores);
@@ -391,7 +407,7 @@ function Scoreboard() {
     <div className="flex flex-1 flex-col overflow-y-auto px-5 pb-8 pt-6">
       <h2 className="text-center font-display text-3xl font-extrabold">Marcador</h2>
       <p className="mt-1 text-center text-sm text-white/45">
-        Quedan {pot.length} palabras en el bote
+        {round === 2 ? 'Ronda 2 · mímica' : 'Ronda 1'} · quedan {pot.length} palabras en el bote
       </p>
 
       <ol className="stagger mt-5 space-y-2.5">
@@ -428,7 +444,7 @@ function Scoreboard() {
 
       <div className="mt-auto pt-6">
         <Button size="xl" className="w-full" onClick={afterScoreboard}>
-          {pot.length === 0 ? 'Ver resultados' : 'Seguir'}
+          {pot.length > 0 ? 'Seguir' : round === 1 ? 'Ronda de mímica' : 'Ver resultados'}
         </Button>
       </div>
     </div>

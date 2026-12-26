@@ -27,6 +27,9 @@ export function FinalScreen() {
         <p className="mt-1 font-display text-xl font-bold text-muted">
           {winners?.points ?? 0} puntos
         </p>
+        <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-muted/80">
+          Suma de las dos rondas
+        </p>
       </section>
 
       <ol className="stagger space-y-2">

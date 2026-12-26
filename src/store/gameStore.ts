@@ -23,13 +23,17 @@ export type Screen =
   | 'words'
   | 'unlock'
   | 'game'
+  | 'mime'
   | 'final';
+
+export type Round = 1 | 2;
 
 export type GamePhase = 'handoff' | 'playing' | 'timeup' | 'pass' | 'scoreboard';
 
 type GameData = {
   screen: Screen;
   savedScreen: Screen | null;
+  round: Round;
   players: Player[];
   pairs: Pair[];
   turnOrder: string[];
@@ -55,6 +59,7 @@ type Actions = {
   setWords: (playerId: string, pin: string, words: string[]) => Promise<void>;
   markUnlocked: (playerId: string) => void;
   checkPin: (playerId: string, pin: string) => Promise<boolean>;
+  startRound2: () => void;
   startGame: () => void;
   startTurn: () => void;
   correct: () => void;
@@ -75,6 +80,7 @@ export type GameStore = GameData & Actions;
 const initialState: GameData = {
   screen: 'home',
   savedScreen: null,
+  round: 1,
   players: [],
   pairs: [],
   turnOrder: [],
@@ -195,14 +201,31 @@ export const useGame = create<GameStore>()(
             : [...s.unlocked, playerId],
         })),
 
+      // Segunda ronda: mímica. Mismos jugadores y parejas, palabras nuevas.
+      startRound2: () => {
+        const s = get();
+        set({
+          ...initialState,
+          screen: 'words',
+          savedScreen: 'words',
+          players: s.players,
+          pairs: s.pairs,
+          turnOrder: s.turnOrder,
+          pins: s.pins,
+          scores: s.scores,
+          round: 2,
+        });
+      },
+
       startGame: () => {
-        const { wordsByPlayer, players } = get();
+        const { wordsByPlayer, players, scores: previous } = get();
         const allWords = players.flatMap((p) => wordsByPlayer[p.id] ?? []);
         set({
           screen: 'game',
           savedScreen: 'game',
           pot: buildPot(allWords),
-          scores: Object.fromEntries(players.map((p) => [p.id, 0])),
+          // En la ronda 2 se suman los puntos de la ronda 1.
+          scores: Object.fromEntries(players.map((p) => [p.id, previous[p.id] ?? 0])),
           turnIndex: 0,
           phase: 'handoff',
           currentWord: null,
@@ -278,11 +301,10 @@ export const useGame = create<GameStore>()(
         }),
 
       afterScoreboard: () =>
-        set((s) =>
-          s.pot.length === 0
-            ? { screen: 'final' }
-            : { phase: 'handoff', currentWord: null },
-        ),
+        set((s) => {
+          if (s.pot.length > 0) return { phase: 'handoff', currentWord: null };
+          return s.round === 1 ? { screen: 'mime' } : { screen: 'final' };
+        }),
 
       clearResume: () => set({ resumed: false }),
 
@@ -294,6 +316,7 @@ export const useGame = create<GameStore>()(
           players: s.players,
           pairs: s.pairs,
           turnOrder: s.turnOrder,
+          round: 1,
         })),
 
       hasSavedGame: () => {
@@ -314,6 +337,7 @@ export const useGame = create<GameStore>()(
       partialize: (s): GameData => ({
         screen: s.screen,
         savedScreen: s.savedScreen,
+        round: s.round,
         players: s.players,
         pairs: s.pairs,
         turnOrder: s.turnOrder,

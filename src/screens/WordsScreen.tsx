@@ -11,7 +11,8 @@ type Step = 'pin' | 'words';
 const emptyWords = () => Array.from({ length: WORDS_PER_PLAYER }, () => '');
 
 export function WordsScreen() {
-  const { players, wordsByPlayer, pins, setWords: saveWords, checkPin, goTo } = useGame();
+  const { players, wordsByPlayer, pins, setWords: saveWords, checkPin, goTo, round } = useGame();
+  const isMime = round === 2;
   const [activeId, setActiveId] = useState<string | null>(null);
   const [step, setStep] = useState<Step>('pin');
   const [pin, setPin] = useState('');
@@ -108,7 +109,7 @@ export function WordsScreen() {
     // Revisión con IA: palabras de verdad, no demasiado fáciles ni disparates.
     if (!skipReview) {
       setBusy(true);
-      const reviews = await reviewWords(accepted);
+      const reviews = await reviewWords(accepted, isMime ? 'mime' : 'word');
       setBusy(false);
 
       if (!reviews) {
@@ -140,8 +141,12 @@ export function WordsScreen() {
   return (
     <Screen>
       <ScreenHeader
-        title="Escribir palabras"
-        subtitle="Cada jugador escribe 5 palabras a escondidas."
+        title={isMime ? 'Palabras de mímica' : 'Escribir palabras'}
+        subtitle={
+          isMime
+            ? 'Ronda 2: 5 palabras nuevas que se puedan explicar solo con gestos.'
+            : 'Cada jugador escribe 5 palabras a escondidas.'
+        }
         onBack={() => goTo('order')}
       />
 
@@ -237,8 +242,9 @@ export function WordsScreen() {
         {step === 'words' && (
           <div className="space-y-3">
             <p className="text-sm leading-relaxed text-muted">
-              Una sola palabra, sin nombres propios. Da igual mayúsculas o tildes. Revisamos que
-              sean palabras de verdad y no demasiado simples.
+              {isMime
+                ? 'Solo se podrá hacer con gestos. Nada de sonidos ni conceptos que no se puedan ver: elige cosas que se puedan actuar.'
+                : 'Una sola palabra, sin nombres propios. Da igual mayúsculas o tildes. Revisamos que sean palabras de verdad y no demasiado simples.'}
             </p>
             {words.map((word, index) => (
               <div key={index}>
