@@ -1,11 +1,47 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vitest/config';
+import { loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+declare const process: { env: Record<string, string | undefined> };
+
+/**
+ * Sirve /api/validate-words también en `npm run dev`.
+ * En Vercel la ruta la atiende el archivo api/validate-words.ts.
+ */
+function apiRoutes(): Plugin {
+  return {
+    name: 'papelito-api',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = (req as { url?: string }).url ?? '';
+        if (!url.startsWith('/api/validate-words')) {
+          next();
+          return;
+        }
+        void (async () => {
+          const env = loadEnv(server.config.mode, server.config.root, '');
+          process.env.API_KEY_IA ??= env.API_KEY_IA ?? '';
+          try {
+            const mod = await server.ssrLoadModule('/api/validate-words.ts');
+            await mod.default(req, res);
+          } catch (error) {
+            server.config.logger.error(`[api] ${String(error)}`);
+            res.statusCode = 500;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'La revisión no está disponible.' }));
+          }
+        })();
+      });
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
     react(),
+    apiRoutes(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',

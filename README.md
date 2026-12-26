@@ -1,6 +1,6 @@
 # El Papelito
 
-Juego de mímica por parejas para jugar en persona con **un solo móvil** que se van pasando los jugadores. Sin backend: todo se guarda en el `localStorage` del navegador.
+Juego de mímica por parejas para jugar en persona con **un solo móvil** que se van pasando los jugadores. Sin base de datos: todo se guarda en el `localStorage` del navegador. La única función de servidor revisa las palabras con IA.
 
 ## Stack
 
@@ -16,6 +16,14 @@ npm install
 npm run dev
 ```
 
+Necesita una clave de [OpenRouter](https://openrouter.ai/keys) en el archivo `.env` (no se sube al repositorio):
+
+```
+API_KEY_IA=sk-or-v1-...
+```
+
+`npm run dev` sirve también la ruta `/api/validate-words` para poder probar la revisión de palabras.
+
 Abre la URL que muestra Vite (normalmente `http://localhost:5173`) en el móvil o en la vista móvil del navegador.
 
 Otros comandos:
@@ -27,6 +35,8 @@ npm run preview # sirve el build en local
 ```
 
 > El hash del PIN usa `crypto.subtle`, que el navegador solo activa en `localhost` o HTTPS. En Vercel funciona sin más.
+
+> La revisión de palabras llama a OpenRouter desde el servidor (`api/validate-words.ts`). La clave nunca llega al navegador. El modelo por defecto es `deepseek/deepseek-v4.1-flash` y se puede cambiar con la variable `AI_MODEL`.
 
 ## Jugar en el móvil (PWA)
 
@@ -55,7 +65,14 @@ Opción B, desde la web de Vercel: importa el repositorio y deja los valores por
 - Build command: `npm run build`
 - Output directory: `dist`
 
-`vercel.json` ya incluye la redirección SPA a `index.html`.
+`vercel.json` ya incluye la redirección SPA a `index.html` sin tocar las rutas `/api`.
+
+Antes del despliegue, añade la clave en **Settings → Environment Variables** del proyecto de Vercel:
+
+- Nombre: `API_KEY_IA`
+- Valor: tu clave de OpenRouter
+
+Sin esa variable la app funciona, pero avisa de que no pudo revisar las palabras y deja guardarlas sin revisar.
 
 ## Cómo se juega
 
@@ -63,7 +80,7 @@ Opción B, desde la web de Vercel: importa el repositorio y deja los valores por
 2. **Jugadores**: añade nombres (mínimo 4, número par).
 3. **Ruleta**: sortea las parejas con animación.
 4. **Orden**: la app fija los turnos y muestra cómo sentarse frente a frente.
-5. **Palabras**: cada jugador crea un PIN de 4 dígitos y escribe sus 5 palabras. Se validan al guardar.
+5. **Palabras**: cada jugador crea un PIN de 4 dígitos y escribe sus 5 palabras. Al guardar se revisan: primero la forma (una palabra, solo letras) y después con IA (que sean palabras reales y no demasiado simples). La palabra que no pasa se marca en rojo con el motivo y hay que cambiarla.
 6. **Desbloqueo**: cada uno ve solo sus palabras unos segundos.
 7. **Juego**: turnos de 60 s. Desliza la tarjeta a la izquierda si aciertan. Al agotar el tiempo, la palabra vuelve al bote.
 8. **Marcador**: al cerrar cada ciclo de turnos.
@@ -78,7 +95,8 @@ src/
   screens/     una pantalla por paso del flujo
   components/  piezas reutilizables (ruleta, esquema de mesa, confeti, iconos, UI)
   hooks/       Wake Lock
-  lib/         pitido (Web Audio) y vibración
+  lib/         pitido (Web Audio), vibración y llamada a la revisión con IA
+api/           función de servidor que revisa las palabras (Vercel)
 ```
 
 Si se recarga la app a mitad de un turno, se vuelve a la pantalla de pase del jugador actual y el cronómetro empieza de cero.

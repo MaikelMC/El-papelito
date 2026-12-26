@@ -3,6 +3,7 @@ import { ChevronRight } from '../components/icons';
 import { Avatar, Button, ErrorText, Progress, Screen, ScreenHeader, Sheet } from '../components/ui';
 import { WORDS_PER_PLAYER, isValidPin, validateWord } from '../game/logic';
 import { normalizeWord } from '../game/words';
+import { reviewWords } from '../lib/validateWords';
 import { useGame } from '../store/gameStore';
 
 type Step = 'pin' | 'words';
@@ -19,6 +20,7 @@ export function WordsScreen() {
   const [words, setWords] = useState<string[]>(emptyWords);
   const [wordErrors, setWordErrors] = useState<(string | null)[]>(emptyWords);
   const [busy, setBusy] = useState(false);
+  const [skipReview, setSkipReview] = useState(false);
 
   const activePlayer = players.find((p) => p.id === activeId);
   const alreadyHasWords = activeId ? Boolean(wordsByPlayer[activeId]) : false;
@@ -39,6 +41,7 @@ export function WordsScreen() {
     setPinError(null);
     setWords(wordsByPlayer[id] ?? emptyWords());
     setWordErrors(emptyWords().map(() => null));
+    setSkipReview(false);
   };
 
   const close = () => {
@@ -101,6 +104,32 @@ export function WordsScreen() {
 
     setWordErrors(errors);
     if (hasError) return;
+
+    // Revisión con IA: palabras de verdad, no demasiado fáciles ni disparates.
+    if (!skipReview) {
+      setBusy(true);
+      const reviews = await reviewWords(accepted);
+      setBusy(false);
+
+      if (!reviews) {
+        // Sin conexión o revisión caída: se avisa y se puede guardar igual.
+        setSkipReview(true);
+        return;
+      }
+
+      const aiErrors: (string | null)[] = words.map(() => null);
+      let blocked = false;
+      reviews.forEach((review, index) => {
+        if (!review.ok) {
+          aiErrors[index] = review.reason ?? 'Esa palabra no vale. Elige otra.';
+          blocked = true;
+        }
+      });
+      if (blocked) {
+        setWordErrors(aiErrors);
+        return;
+      }
+    }
 
     setBusy(true);
     await saveWords(activeId, pin, accepted);
@@ -208,7 +237,8 @@ export function WordsScreen() {
         {step === 'words' && (
           <div className="space-y-3">
             <p className="text-sm leading-relaxed text-muted">
-              Una sola palabra, sin nombres propios. Da igual mayúsculas o tildes.
+              Una sola palabra, sin nombres propios. Da igual mayúsculas o tildes. Revisamos que
+              sean palabras de verdad y no demasiado simples.
             </p>
             {words.map((word, index) => (
               <div key={index}>
@@ -236,13 +266,23 @@ export function WordsScreen() {
                 {wordErrors[index] && <ErrorText>{wordErrors[index]}</ErrorText>}
               </div>
             ))}
+            {skipReview && (
+              <p className="text-sm font-semibold leading-relaxed text-amber-800 dark:text-amber-400">
+                No se pudieron revisar las palabras. Puede que no haya conexión. Pulsa otra vez para
+                guardarlas sin revisar.
+              </p>
+            )}
             <Button
               size="lg"
               className="w-full"
               disabled={busy || words.some((w) => !w.trim())}
               onClick={submitWords}
             >
-              Guardar y ocultar
+              {busy
+                ? 'Revisando palabras…'
+                : skipReview
+                  ? 'Guardar sin revisar'
+                  : 'Guardar y ocultar'}
             </Button>
           </div>
         )}
