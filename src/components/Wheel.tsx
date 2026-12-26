@@ -34,45 +34,45 @@ export function Wheel({
         }}
       >
         <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full">
-          {labels.map((label, i) => {
+          {labels.map((_label, i) => {
             const start = -90 + i * step;
             const end = start + step;
             const p1 = polar(cx, cy, r, start);
             const p2 = polar(cx, cy, r, end);
             const large = step > 180 ? 1 : 0;
-            const mid = (i + 0.5) * step;
             return (
-              <g key={`${label}-${i}`}>
+              <g key={`path-${i}`}>
                 <path
                   d={`M ${cx} ${cy} L ${p1.x} ${p1.y} A ${r} ${r} 0 ${large} 1 ${p2.x} ${p2.y} Z`}
                   fill={PAIR_COLORS[i % PAIR_COLORS.length]}
                   stroke="var(--surface)"
                   strokeWidth="2.5"
                 />
-                <text
-                  x={polar(cx, cy, r * 0.6, mid - 90).x}
-                  y={polar(cx, cy, r * 0.6, mid - 90).y}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fontSize="14"
-                  fontWeight="700"
-                  fill="#ffffff"
-                  style={{
-                    fontFamily: '"Baloo 2", system-ui, sans-serif',
-                    transform: `rotate(${-rotation}deg)`,
-                    transformBox: 'fill-box',
-                    transformOrigin: 'center',
-                    transition: `transform ${durationMs}ms cubic-bezier(0.16, 0.84, 0.3, 1)`,
-                  }}
-                >
-                  {label.length > 9 ? `${label.slice(0, 8)}·` : label}
-                </text>
               </g>
             );
           })}
           <circle cx={cx} cy={cy} r={38} fill="rgb(var(--surface))" />
           <circle cx={cx} cy={cy} r={38} fill="none" stroke="rgb(var(--line) / 0.12)" strokeWidth="1.5" />
         </svg>
+        {/* Nombres en HTML: el contragiro con origen en su propio centro funciona igual en todos los navegadores. */}
+        {labels.map((label, i) => {
+          const mid = (i + 0.5) * step - 90;
+          const point = polar(50, 50, (r * 0.6 * 100) / size, mid);
+          return (
+            <div
+              key={`${label}-${i}`}
+              className="pointer-events-none absolute max-w-[5.4rem] truncate text-center text-[0.72rem] font-bold leading-tight text-white"
+              style={{
+                left: `${point.x}%`,
+                top: `${point.y}%`,
+                transform: `translate(-50%, -50%) rotate(${-rotation}deg)`,
+                transition: `transform ${durationMs}ms cubic-bezier(0.16, 0.84, 0.3, 1)`,
+              }}
+            >
+              {label.length > 10 ? `${label.slice(0, 9)}·` : label}
+            </div>
+          );
+        })}
         <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-ink">
           <Dice size={30} />
         </div>

@@ -109,11 +109,16 @@ function Handoff() {
   );
 }
 
+const SWIPE_LIMIT = 90;
+
 function PlayArea() {
   const currentWord = useGame((s) => s.currentWord);
   const correct = useGame((s) => s.correct);
   const timeUp = useGame((s) => s.timeUp);
+  const skipWord = useGame((s) => s.skipWord);
+  const forfeitTurn = useGame((s) => s.forfeitTurn);
   const pot = useGame((s) => s.pot);
+  const [confirmForfeit, setConfirmForfeit] = useState(false);
 
   const endsAt = useRef<number>(Date.now() + TURN_SECONDS * 1000);
   const lastBeep = useRef<number>(TURN_SECONDS + 1);
@@ -152,12 +157,35 @@ function PlayArea() {
   const danger = remaining <= 10_000;
   const progress = Math.max(0, remaining / (TURN_SECONDS * 1000));
 
+  useEffect(() => {
+    if (!confirmForfeit) return;
+    const id = window.setTimeout(() => setConfirmForfeit(false), 3500);
+    return () => window.clearTimeout(id);
+  }, [confirmForfeit]);
+
   const accept = () => {
     if (locked.current) return;
     setDx(0);
     beep(1040, 0.08);
     vibrate(20);
     correct();
+  };
+
+  const discard = () => {
+    if (locked.current) return;
+    setDx(0);
+    beep(520, 0.06);
+    vibrate(15);
+    skipWord();
+  };
+
+  const loseTurn = () => {
+    if (locked.current) return;
+    locked.current = true;
+    setDx(0);
+    beep(300, 0.35);
+    vibrate([140, 70, 140]);
+    forfeitTurn();
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -169,14 +197,16 @@ function PlayArea() {
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (startX.current === null || locked.current) return;
-    setDx(Math.min(0, e.clientX - startX.current));
+    const delta = e.clientX - startX.current;
+    setDx(Math.max(-160, Math.min(160, delta)));
   };
 
   const onPointerUp = () => {
     if (startX.current === null) return;
     startX.current = null;
     setDragging(false);
-    if (dx < -90) accept();
+    if (dx <= -SWIPE_LIMIT) accept();
+    else if (dx >= SWIPE_LIMIT) discard();
     else setDx(0);
   };
 
@@ -208,12 +238,26 @@ function PlayArea() {
       </div>
 
       <div className="relative flex flex-1 items-center justify-center px-5">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute left-5 top-10 z-10 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white"
+          style={{ opacity: Math.max(0, Math.min(1, -dx / SWIPE_LIMIT)) }}
+        >
+          Punto
+        </span>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute right-5 top-10 z-10 rounded-lg bg-[#a86b1e] px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-white"
+          style={{ opacity: Math.max(0, Math.min(1, dx / SWIPE_LIMIT)) }}
+        >
+          Paso
+        </span>
         <div
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="flex h-72 w-full max-w-sm touch-none select-none flex-col items-center justify-center rounded-[1.75rem] px-6 text-center"
+          className="relative flex h-72 w-full max-w-sm touch-none select-none flex-col items-center justify-center rounded-[1.75rem] px-6 text-center"
           style={{
             background: 'linear-gradient(160deg, #fffdf8 0%, #f4ebdc 100%)',
             color: '#1b1714',
@@ -232,13 +276,18 @@ function PlayArea() {
           >
             {currentWord ?? ''}
           </span>
-          <span className="mt-7 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700">
-            <span>←</span> desliza si aciertan
+          <span className="mt-7 flex items-center gap-4 text-[0.6875rem] font-bold uppercase tracking-widest">
+            <span className="flex items-center gap-1.5 text-emerald-700">
+              <span>←</span> aciertan
+            </span>
+            <span className="flex items-center gap-1.5 text-[#a86b1e]">
+              pasan <span>→</span>
+            </span>
           </span>
         </div>
       </div>
 
-      <div className="px-5 pb-8">
+      <div className="space-y-2.5 px-5 pb-8">
         <Button
           size="xl"
           className="w-full !bg-emerald-600 !text-white [box-shadow:0_10px_30px_-12px_rgba(5,150,105,0.9)]"
@@ -247,6 +296,24 @@ function PlayArea() {
           <Check size={26} />
           Acertada
         </Button>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            onClick={discard}
+            className="h-11 rounded-xl border border-white/15 bg-white/8 text-sm font-bold text-white/75 transition active:scale-[0.97]"
+          >
+            Pasar palabra
+          </button>
+          <button
+            onClick={() => (confirmForfeit ? loseTurn() : setConfirmForfeit(true))}
+            className={`h-11 rounded-xl border text-sm font-bold transition active:scale-[0.97] ${
+              confirmForfeit
+                ? 'border-[#b3261e] bg-[#b3261e] text-white'
+                : 'border-white/15 bg-white/8 text-white/75'
+            }`}
+          >
+            {confirmForfeit ? '¿Seguro? Se acaba' : 'Perder turno'}
+          </button>
+        </div>
       </div>
     </div>
   );

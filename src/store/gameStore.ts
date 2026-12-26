@@ -60,6 +60,8 @@ type Actions = {
   correct: () => void;
   timeUp: () => void;
   goPass: () => void;
+  skipWord: () => void;
+  forfeitTurn: () => void;
   continueAfterPass: () => void;
   afterScoreboard: () => void;
   clearResume: () => void;
@@ -241,6 +243,26 @@ export const useGame = create<GameStore>()(
         }),
 
       goPass: () => set({ phase: 'pass', currentWord: null }),
+
+      // Palabra descartada a propósito: sale del bote y no da puntos.
+      skipWord: () =>
+        set((s) => {
+          if (s.phase !== 'playing') return s;
+          const pot = popPot(s.pot);
+          return {
+            pot,
+            currentWord: pot[0] ?? null,
+            phase: pot.length === 0 ? 'pass' : s.phase,
+          };
+        }),
+
+      // Fallo o trampa: se acaba el turno aunque quede tiempo y la palabra vuelve al bote.
+      forfeitTurn: () =>
+        set((s) => {
+          if (s.phase !== 'playing') return s;
+          const pot = s.currentWord ? returnWordToPot(s.pot, s.currentWord) : s.pot;
+          return { pot, currentWord: null, phase: 'pass' };
+        }),
 
       continueAfterPass: () =>
         set((s) => {
