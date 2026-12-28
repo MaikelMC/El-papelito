@@ -34,8 +34,6 @@ npm run build   # comprobación de tipos + build de producción
 npm run preview # sirve el build en local
 ```
 
-> El hash del PIN usa `crypto.subtle`, que el navegador solo activa en `localhost` o HTTPS. En Vercel funciona sin más.
-
 > La revisión de palabras llama a OpenRouter desde el servidor (`api/validate-words.ts`). La clave nunca llega al navegador. El modelo por defecto es `deepseek/deepseek-v4.1-flash` y se puede cambiar con la variable `AI_MODEL`.
 
 ## Jugar en el móvil (PWA)
@@ -80,8 +78,8 @@ Sin esa variable la app funciona, pero avisa de que no pudo revisar las palabras
 2. **Jugadores**: añade nombres (mínimo 4, número par).
 3. **Ruleta**: sortea las parejas con animación.
 4. **Orden**: la app fija los turnos y muestra cómo sentarse frente a frente.
-5. **Palabras**: cada jugador crea un PIN de 4 dígitos y escribe sus 5 palabras. Al guardar se revisan: primero la forma (una palabra, solo letras) y después con IA (que sean palabras reales y no demasiado simples). La palabra que no pasa se marca en rojo con el motivo y hay que cambiarla. En la ronda de mímica la revisión es más estricta: rechaza lo que no se pueda hacer con gestos (sonidos, onomatopeyas, conceptos abstractos).
-6. **Desbloqueo**: cada uno ve solo sus palabras unos segundos.
+5. **Palabras**: cada jugador escribe sus 5 palabras, sin PIN. Al guardar se revisan: primero la forma (una palabra, solo letras) y después con IA (que sean palabras reales y no demasiado simples). La palabra que no pasa se marca en rojo con el motivo y hay que cambiarla. En la ronda de mímica la revisión es más estricta: rechaza lo que no se pueda hacer con gestos (sonidos, onomatopeyas, conceptos abstractos).
+6. **Desbloqueo**: cada uno ve sus palabras unos segundos, sin PIN.
 7. **Juego**: turnos de 60 s. Desliza la tarjeta a la izquierda si aciertan. Al agotar el tiempo, la palabra vuelve al bote.
 8. **Marcador**: al cerrar cada ciclo de turnos.
 9. **Ronda 2 (mímica)**: al acabarse el bote sale un aviso con las reglas. Solo gestos: no se puede hablar ni hacer ningún sonido, o la pareja pierde el punto. Cada jugador escribe 5 palabras nuevas y en esta ronda no se puede pasar palabra.
@@ -91,7 +89,7 @@ Sin esa variable la app funciona, pero avisa de que no pudo revisar las palabras
 
 ```
 src/
-  game/        lógica pura y testeable (sorteo, turnos, bote, puntos, validación, PIN)
+  game/        lógica pura y testeable (sorteo, turnos, bote, puntos, validación)
   store/       estado global con Zustand + persistencia
   screens/     una pantalla por paso del flujo
   components/  piezas reutilizables (ruleta, esquema de mesa, confeti, iconos, UI)

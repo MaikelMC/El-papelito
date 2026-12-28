@@ -6,12 +6,9 @@ import {
   buildPot,
   buildTurnOrder,
   drawPairs,
-  hashPin,
   isCycleEnd,
-  isValidPin,
   popPot,
   returnWordToPot,
-  verifyPin,
 } from '../game/logic';
 import type { Pair, Player } from '../game/types';
 
@@ -37,7 +34,6 @@ type GameData = {
   players: Player[];
   pairs: Pair[];
   turnOrder: string[];
-  pins: Record<string, string>;
   wordsByPlayer: Record<string, string[]>;
   unlocked: string[];
   pot: string[];
@@ -56,9 +52,8 @@ type Actions = {
   startNewGame: () => void;
   resetAll: () => void;
   spinPairs: () => void;
-  setWords: (playerId: string, pin: string, words: string[]) => Promise<void>;
+  setWords: (playerId: string, words: string[]) => void;
   markUnlocked: (playerId: string) => void;
-  checkPin: (playerId: string, pin: string) => Promise<boolean>;
   startRound2: () => void;
   startGame: () => void;
   startTurn: () => void;
@@ -84,7 +79,6 @@ const initialState: GameData = {
   players: [],
   pairs: [],
   turnOrder: [],
-  pins: {},
   wordsByPlayer: {},
   unlocked: [],
   pot: [],
@@ -178,20 +172,9 @@ export const useGame = create<GameStore>()(
         set({ pairs, turnOrder: buildTurnOrder(pairs), screen: 'roulette' });
       },
 
-      setWords: async (playerId, pin, words) => {
-        if (!isValidPin(pin)) throw new Error('PIN no válido.');
+      setWords: (playerId, words) => {
         if (words.length !== WORDS_PER_PLAYER) throw new Error('Faltan palabras.');
-        const hash = await hashPin(pin, playerId);
-        set((s) => ({
-          pins: { ...s.pins, [playerId]: hash },
-          wordsByPlayer: { ...s.wordsByPlayer, [playerId]: words },
-        }));
-      },
-
-      checkPin: async (playerId, pin) => {
-        const hash = get().pins[playerId];
-        if (!hash) return false;
-        return verifyPin(pin, playerId, hash);
+        set((s) => ({ wordsByPlayer: { ...s.wordsByPlayer, [playerId]: words } }));
       },
 
       markUnlocked: (playerId) =>
@@ -211,7 +194,6 @@ export const useGame = create<GameStore>()(
           players: s.players,
           pairs: s.pairs,
           turnOrder: s.turnOrder,
-          pins: s.pins,
           scores: s.scores,
           round: 2,
         });
@@ -341,7 +323,6 @@ export const useGame = create<GameStore>()(
         players: s.players,
         pairs: s.pairs,
         turnOrder: s.turnOrder,
-        pins: s.pins,
         wordsByPlayer: s.wordsByPlayer,
         unlocked: s.unlocked,
         pot: s.pot,

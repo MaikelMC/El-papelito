@@ -1,56 +1,31 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight, Clock } from '../components/icons';
-import { Avatar, Button, ErrorText, Progress, Screen, ScreenHeader, Sheet } from '../components/ui';
+import { Avatar, Button, Progress, Screen, ScreenHeader, Sheet } from '../components/ui';
 import { useGame } from '../store/gameStore';
 
 const VIEW_SECONDS = 8;
 
 export function UnlockScreen() {
-  const { players, wordsByPlayer, unlocked, checkPin, markUnlocked, startGame, goTo } =
-    useGame();
+  const { players, wordsByPlayer, unlocked, markUnlocked, startGame, goTo } = useGame();
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [pin, setPin] = useState('');
-  const [pinError, setPinError] = useState<string | null>(null);
-  const [revealed, setRevealed] = useState(false);
   const [seconds, setSeconds] = useState(VIEW_SECONDS);
-  const [busy, setBusy] = useState(false);
 
   const activePlayer = players.find((p) => p.id === activeId);
   const allUnlocked = players.length > 0 && players.every((p) => unlocked.includes(p.id));
   const seenCount = players.filter((p) => unlocked.includes(p.id)).length;
 
   useEffect(() => {
-    if (!revealed) return;
-    if (seconds <= 0) {
-      setRevealed(false);
-      return;
-    }
+    if (seconds <= 0) return;
     const id = window.setTimeout(() => setSeconds((s) => s - 1), 1000);
     return () => window.clearTimeout(id);
-  }, [revealed, seconds]);
+  }, [seconds]);
 
   const open = (id: string) => {
     setActiveId(id);
-    setPin('');
-    setPinError(null);
-    setRevealed(false);
     setSeconds(VIEW_SECONDS);
   };
 
   const close = () => setActiveId(null);
-
-  const submitPin = async () => {
-    if (!activeId) return;
-    setBusy(true);
-    const ok = await checkPin(activeId, pin);
-    setBusy(false);
-    if (!ok) {
-      setPinError('PIN incorrecto.');
-      return;
-    }
-    setRevealed(true);
-    setSeconds(VIEW_SECONDS);
-  };
 
   const confirmSeen = () => {
     if (!activeId) return;
@@ -86,7 +61,7 @@ export function UnlockScreen() {
                 <Avatar name={p.name} done={done} />
                 <span className="min-w-0 flex-1 truncate text-[1.05rem] font-semibold">{p.name}</span>
                 <span className="shrink-0 text-sm font-semibold text-muted">
-                  {done ? 'Visto' : 'Ver PIN'}
+                  {done ? 'Visto' : 'Ver'}
                 </span>
                 <ChevronRight size={18} className="shrink-0 text-muted/60" />
               </button>
@@ -108,55 +83,37 @@ export function UnlockScreen() {
       </div>
 
       <Sheet open={Boolean(activePlayer)} onClose={close} title={activePlayer?.name ?? ''}>
-        {!revealed ? (
-          <div className="space-y-3">
-            <p className="text-sm leading-relaxed text-muted">
-              Introduce tu PIN para ver tus 5 palabras. Nadie más debe mirar la pantalla.
-            </p>
-            <input
-              className="field text-center text-2xl tracking-[0.5em]"
-              inputMode="numeric"
-              maxLength={4}
-              autoFocus
-              placeholder="••••"
-              aria-label="PIN"
-              value={pin}
-              onChange={(e) => {
-                setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
-                setPinError(null);
-              }}
-              onKeyDown={(e) => e.key === 'Enter' && submitPin()}
-            />
-            {pinError && <ErrorText>{pinError}</ErrorText>}
-            <Button size="lg" className="w-full" disabled={busy || pin.length !== 4} onClick={submitPin}>
-              Ver mis palabras
-            </Button>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted">Memorízalas rápido</p>
+            <span className="chip gap-1 border-transparent bg-accent-soft text-accent-ink">
+              <Clock size={14} />
+              {seconds} s
+            </span>
           </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted">Memorízalas rápido</p>
-              <span className="chip gap-1 border-transparent bg-accent-soft text-accent-ink">
-                <Clock size={14} />
-                {seconds} s
-              </span>
-            </div>
-            <Progress value={(seconds / VIEW_SECONDS) * 100} />
-            <ul className="stagger grid grid-cols-1 gap-2">
-              {(wordsByPlayer[activeId ?? ''] ?? []).map((word) => (
-                <li
-                  key={word}
-                  className="rounded-2xl bg-accent-soft px-4 py-3 text-center font-display text-2xl font-bold lowercase text-accent-ink"
-                >
-                  {word}
-                </li>
-              ))}
-            </ul>
-            <Button size="lg" className="w-full" onClick={confirmSeen}>
-              Ya las vi
+          <Progress value={(seconds / VIEW_SECONDS) * 100} />
+          {seconds > 0 ? (
+            <>
+              <ul className="stagger grid grid-cols-1 gap-2">
+                {(wordsByPlayer[activeId ?? ''] ?? []).map((word) => (
+                  <li
+                    key={word}
+                    className="rounded-2xl bg-accent-soft px-4 py-3 text-center font-display text-2xl font-bold lowercase text-accent-ink"
+                  >
+                    {word}
+                  </li>
+                ))}
+              </ul>
+              <Button size="lg" className="w-full" onClick={confirmSeen}>
+                Ya las vi
+              </Button>
+            </>
+          ) : (
+            <Button size="lg" variant="ghost" className="w-full" onClick={close}>
+              Cerrar
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </Sheet>
     </Screen>
   );

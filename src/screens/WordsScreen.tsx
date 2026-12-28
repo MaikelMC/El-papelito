@@ -1,30 +1,23 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight } from '../components/icons';
 import { Avatar, Button, ErrorText, Progress, Screen, ScreenHeader, Sheet } from '../components/ui';
-import { WORDS_PER_PLAYER, isValidPin, validateWord } from '../game/logic';
+import { WORDS_PER_PLAYER, validateWord } from '../game/logic';
 import { normalizeWord } from '../game/words';
 import { reviewWords } from '../lib/validateWords';
 import { useGame } from '../store/gameStore';
 
-type Step = 'pin' | 'words';
-
 const emptyWords = () => Array.from({ length: WORDS_PER_PLAYER }, () => '');
 
 export function WordsScreen() {
-  const { players, wordsByPlayer, pins, setWords: saveWords, checkPin, goTo, round } = useGame();
+  const { players, wordsByPlayer, setWords: saveWords, goTo, round } = useGame();
   const isMime = round === 2;
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [step, setStep] = useState<Step>('pin');
-  const [pin, setPin] = useState('');
-  const [pinConfirm, setPinConfirm] = useState('');
-  const [pinError, setPinError] = useState<string | null>(null);
   const [words, setWords] = useState<string[]>(emptyWords);
   const [wordErrors, setWordErrors] = useState<(string | null)[]>(emptyWords);
   const [busy, setBusy] = useState(false);
   const [skipReview, setSkipReview] = useState(false);
 
   const activePlayer = players.find((p) => p.id === activeId);
-  const alreadyHasWords = activeId ? Boolean(wordsByPlayer[activeId]) : false;
   const readyCount = players.filter((p) => (wordsByPlayer[p.id]?.length ?? 0) === WORDS_PER_PLAYER).length;
   const allReady = readyCount === players.length && players.length > 0;
 
@@ -36,10 +29,6 @@ export function WordsScreen() {
 
   const openPlayer = (id: string) => {
     setActiveId(id);
-    setStep('pin');
-    setPin('');
-    setPinConfirm('');
-    setPinError(null);
     setWords(wordsByPlayer[id] ?? emptyWords());
     setWordErrors(emptyWords().map(() => null));
     setSkipReview(false);
@@ -48,33 +37,6 @@ export function WordsScreen() {
   const close = () => {
     setActiveId(null);
     setBusy(false);
-  };
-
-  const submitPin = async () => {
-    if (!activeId) return;
-    setPinError(null);
-
-    if (pins[activeId]) {
-      setBusy(true);
-      const ok = await checkPin(activeId, pin);
-      setBusy(false);
-      if (!ok) {
-        setPinError('PIN incorrecto. Inténtalo otra vez.');
-        return;
-      }
-      setStep('words');
-      return;
-    }
-
-    if (!isValidPin(pin)) {
-      setPinError('El PIN debe tener 4 dígitos.');
-      return;
-    }
-    if (pin !== pinConfirm) {
-      setPinError('Los dos PIN no coinciden.');
-      return;
-    }
-    setStep('words');
   };
 
   const submitWords = async () => {
@@ -132,9 +94,7 @@ export function WordsScreen() {
       }
     }
 
-    setBusy(true);
-    await saveWords(activeId, pin, accepted);
-    setBusy(false);
+    saveWords(activeId, accepted);
     close();
   };
 
@@ -197,50 +157,7 @@ export function WordsScreen() {
       </div>
 
       <Sheet open={Boolean(activePlayer)} onClose={close} title={activePlayer?.name ?? ''}>
-        {step === 'pin' && (
-          <div className="space-y-3">
-            <p className="text-sm leading-relaxed text-muted">
-              {alreadyHasWords
-                ? 'Introduce tu PIN para ver y cambiar tus palabras.'
-                : 'Crea un PIN de 4 dígitos. Lo usarás para ver tus palabras sin que nadie más las vea.'}
-            </p>
-            <input
-              className="field text-center text-2xl tracking-[0.5em]"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={4}
-              autoFocus
-              placeholder="••••"
-              aria-label="PIN"
-              value={pin}
-              onChange={(e) => {
-                setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
-                setPinError(null);
-              }}
-            />
-            {!alreadyHasWords && (
-              <input
-                className="field text-center text-2xl tracking-[0.5em]"
-                inputMode="numeric"
-                maxLength={4}
-                placeholder="repite el PIN"
-                aria-label="Repite el PIN"
-                value={pinConfirm}
-                onChange={(e) => {
-                  setPinConfirm(e.target.value.replace(/\D/g, '').slice(0, 4));
-                  setPinError(null);
-                }}
-              />
-            )}
-            {pinError && <ErrorText>{pinError}</ErrorText>}
-            <Button size="lg" className="w-full" disabled={busy} onClick={submitPin}>
-              {alreadyHasWords ? 'Entrar' : 'Crear PIN'}
-            </Button>
-          </div>
-        )}
-
-        {step === 'words' && (
-          <div className="space-y-3">
+        <div className="space-y-3">
             <p className="text-sm leading-relaxed text-muted">
               {isMime
                 ? 'Solo se podrá hacer con gestos. Nada de sonidos ni conceptos que no se puedan ver: elige cosas que se puedan actuar.'
@@ -290,8 +207,7 @@ export function WordsScreen() {
                   ? 'Guardar sin revisar'
                   : 'Guardar y ocultar'}
             </Button>
-          </div>
-        )}
+        </div>
       </Sheet>
     </Screen>
   );
