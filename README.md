@@ -83,7 +83,8 @@ Sin esa variable la app funciona, pero avisa de que no pudo revisar las palabras
 7. **Juego**: turnos de 60 s. Desliza la tarjeta a la izquierda si aciertan. Al agotar el tiempo, la palabra vuelve al bote.
 8. **Marcador**: al cerrar cada ciclo de turnos.
 9. **Ronda 2 (mímica)**: al acabarse el bote sale un aviso con las reglas. Solo gestos: no se puede hablar ni hacer ningún sonido, o la pareja pierde el punto. Cada jugador escribe 5 palabras nuevas y en esta ronda no se puede pasar palabra.
-10. **Final**: pareja ganadora con la suma de las dos rondas, clasificación y opción de revancha.
+10. **Ronda 3 (una palabra)**: al acabar la mímica se vota con qué palabras se juega: las de la ronda 1 o las de la ronda 2. Ganan las más votadas. En el turno solo se puede decir una palabra como pista, sin decir la del papelito y sin compartir más del 40% de sus letras. Pasar palabra y perder turno funcionan como en la ronda 1.
+11. **Final**: pareja ganadora con la suma de las tres rondas, clasificación y opción de revancha.
 
 ## Estructura
 

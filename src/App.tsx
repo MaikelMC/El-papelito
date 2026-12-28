@@ -6,6 +6,7 @@ import { OrderScreen } from './screens/OrderScreen';
 import { PlayersScreen } from './screens/PlayersScreen';
 import { RouletteScreen } from './screens/RouletteScreen';
 import { UnlockScreen } from './screens/UnlockScreen';
+import { VoteScreen } from './screens/VoteScreen';
 import { WordsScreen } from './screens/WordsScreen';
 import { useGame } from './store/gameStore';
 import type { Screen as ScreenName } from './store/gameStore';
@@ -18,6 +19,7 @@ const SCREENS: Record<Exclude<ScreenName, 'game'>, () => JSX.Element> = {
   words: WordsScreen,
   unlock: UnlockScreen,
   mime: MimeScreen,
+  vote: VoteScreen,
   final: FinalScreen,
 };
 

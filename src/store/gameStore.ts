@@ -21,9 +21,10 @@ export type Screen =
   | 'unlock'
   | 'game'
   | 'mime'
+  | 'vote'
   | 'final';
 
-export type Round = 1 | 2;
+export type Round = 1 | 2 | 3;
 
 export type GamePhase = 'handoff' | 'playing' | 'timeup' | 'pass' | 'scoreboard';
 
@@ -31,6 +32,8 @@ type GameData = {
   screen: Screen;
   savedScreen: Screen | null;
   round: Round;
+  /** Palabras de cada ronda, para la votación de la ronda 3. */
+  wordsByRound: Record<number, string[]>;
   players: Player[];
   pairs: Pair[];
   turnOrder: string[];
@@ -55,6 +58,7 @@ type Actions = {
   setWords: (playerId: string, words: string[]) => void;
   markUnlocked: (playerId: string) => void;
   startRound2: () => void;
+  startRound3: (words: string[]) => void;
   startGame: () => void;
   startTurn: () => void;
   correct: () => void;
@@ -76,6 +80,7 @@ const initialState: GameData = {
   screen: 'home',
   savedScreen: null,
   round: 1,
+  wordsByRound: {},
   players: [],
   pairs: [],
   turnOrder: [],
@@ -199,12 +204,31 @@ export const useGame = create<GameStore>()(
         });
       },
 
+      // Tercera ronda: con las palabras que gane la votación, una sola palabra por pista.
+      startRound3: (words) => {
+        const s = get();
+        set({
+          ...initialState,
+          screen: 'game',
+          savedScreen: 'game',
+          players: s.players,
+          pairs: s.pairs,
+          turnOrder: s.turnOrder,
+          scores: s.scores,
+          wordsByRound: s.wordsByRound,
+          round: 3,
+          pot: buildPot(words),
+          phase: 'handoff',
+        });
+      },
+
       startGame: () => {
-        const { wordsByPlayer, players, scores: previous } = get();
+        const { wordsByPlayer, players, scores: previous, round, wordsByRound } = get();
         const allWords = players.flatMap((p) => wordsByPlayer[p.id] ?? []);
         set({
           screen: 'game',
           savedScreen: 'game',
+          wordsByRound: { ...wordsByRound, [round]: allWords },
           pot: buildPot(allWords),
           // En la ronda 2 se suman los puntos de la ronda 1.
           scores: Object.fromEntries(players.map((p) => [p.id, previous[p.id] ?? 0])),
@@ -285,7 +309,9 @@ export const useGame = create<GameStore>()(
       afterScoreboard: () =>
         set((s) => {
           if (s.pot.length > 0) return { phase: 'handoff', currentWord: null };
-          return s.round === 1 ? { screen: 'mime' } : { screen: 'final' };
+          if (s.round === 1) return { screen: 'mime' };
+          if (s.round === 2) return { screen: 'vote' };
+          return { screen: 'final' };
         }),
 
       clearResume: () => set({ resumed: false }),
@@ -320,6 +346,7 @@ export const useGame = create<GameStore>()(
         screen: s.screen,
         savedScreen: s.savedScreen,
         round: s.round,
+        wordsByRound: s.wordsByRound,
         players: s.players,
         pairs: s.pairs,
         turnOrder: s.turnOrder,

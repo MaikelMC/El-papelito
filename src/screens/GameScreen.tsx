@@ -65,7 +65,7 @@ function TurnHeader() {
   return (
     <header className="px-5 pt-6 text-center">
       <p className="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-white/45">
-        {round === 2 ? 'Ronda 2 · mímica' : 'Le toca a'}
+        {round === 2 ? 'Ronda 2 · mímica' : round === 3 ? 'Ronda 3 · una palabra' : 'Le toca a'}
       </p>
       <h1 className="mt-1 truncate font-display text-[1.9rem] font-extrabold leading-tight">
         {player?.name ?? '—'}
@@ -82,6 +82,11 @@ function TurnHeader() {
       {round === 2 && (
         <p className="mt-2 text-[0.625rem] font-bold uppercase tracking-[0.16em] text-[#e2a15f]">
           Sin hablar y sin sonidos
+        </p>
+      )}
+      {round === 3 && (
+        <p className="mt-2 text-[0.625rem] font-bold uppercase tracking-[0.16em] text-[#e2a15f]">
+          Una sola palabra por pista
         </p>
       )}
     </header>
@@ -126,7 +131,7 @@ function PlayArea() {
   const pot = useGame((s) => s.pot);
   const round = useGame((s) => s.round);
   // En la ronda de mímica no se puede pasar palabra.
-  const canPass = round === 1;
+  const canPass = round !== 2;
   const [confirmForfeit, setConfirmForfeit] = useState(false);
 
   const endsAt = useRef<number>(Date.now() + TURN_SECONDS * 1000);
@@ -407,7 +412,8 @@ function Scoreboard() {
     <div className="flex flex-1 flex-col overflow-y-auto px-5 pb-8 pt-6">
       <h2 className="text-center font-display text-3xl font-extrabold">Marcador</h2>
       <p className="mt-1 text-center text-sm text-white/45">
-        {round === 2 ? 'Ronda 2 · mímica' : 'Ronda 1'} · quedan {pot.length} palabras en el bote
+        {round === 1 ? 'Ronda 1' : round === 2 ? 'Ronda 2 · mímica' : 'Ronda 3 · una palabra'} ·
+        quedan {pot.length} palabras en el bote
       </p>
 
       <ol className="stagger mt-5 space-y-2.5">
@@ -444,7 +450,13 @@ function Scoreboard() {
 
       <div className="mt-auto pt-6">
         <Button size="xl" className="w-full" onClick={afterScoreboard}>
-          {pot.length > 0 ? 'Seguir' : round === 1 ? 'Ronda de mímica' : 'Ver resultados'}
+          {pot.length > 0
+            ? 'Seguir'
+            : round === 1
+              ? 'Ronda de mímica'
+              : round === 2
+                ? 'Votar palabras'
+                : 'Ver resultados'}
         </Button>
       </div>
     </div>
