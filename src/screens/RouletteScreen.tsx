@@ -10,16 +10,36 @@ export function RouletteScreen() {
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const started = useRef(false);
+  const timer = useRef<number | null>(null);
+
+  const applyPairs = () => {
+    useGame.setState({ pairs: [], turnOrder: [] });
+    spinPairs();
+    setSpinning(false);
+  };
 
   const spin = () => {
     setSpinning(true);
     setRotation((r) => r + 900 + Math.floor(Math.random() * 360));
-    window.setTimeout(() => {
-      useGame.setState({ pairs: [], turnOrder: [] });
-      spinPairs();
-      setSpinning(false);
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      applyPairs();
     }, SPIN_MS);
   };
+
+  // Saltar: muestra las parejas al momento, sin esperar al giro.
+  const skip = () => {
+    if (timer.current) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+    applyPairs();
+  };
+
+  useEffect(() => () => {
+    if (timer.current) window.clearTimeout(timer.current);
+  }, []);
 
   useEffect(() => {
     if (started.current || pairs.length > 0) return;
@@ -95,7 +115,9 @@ export function RouletteScreen() {
             </Button>
           </>
         ) : (
-          <p className="pb-2 text-center text-sm text-muted">Un momento…</p>
+          <Button size="lg" variant="ghost" className="w-full" onClick={skip}>
+            Saltar
+          </Button>
         )}
       </div>
     </Screen>

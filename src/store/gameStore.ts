@@ -55,6 +55,7 @@ type Actions = {
   startNewGame: () => void;
   resetAll: () => void;
   spinPairs: () => void;
+  setPairs: (pairs: Pair[]) => void;
   setWords: (playerId: string, words: string[]) => void;
   markUnlocked: (playerId: string) => void;
   startRound2: () => void;
@@ -175,6 +176,15 @@ export const useGame = create<GameStore>()(
         if (players.length < MIN_PLAYERS || players.length % 2 !== 0) return;
         const pairs = drawPairs(players.map((p) => p.id));
         set({ pairs, turnOrder: buildTurnOrder(pairs), screen: 'roulette' });
+      },
+
+      // Parejas creadas a mano: se numeran en el orden en que se formaron.
+      setPairs: (pairs) => {
+        const clean = pairs.map((pair, i) => ({
+          id: i + 1,
+          playerIds: [pair.playerIds[0], pair.playerIds[1]] as [string, string],
+        }));
+        set({ pairs: clean, turnOrder: buildTurnOrder(clean) });
       },
 
       setWords: (playerId, words) => {

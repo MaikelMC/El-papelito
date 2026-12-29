@@ -273,12 +273,10 @@ function PlayArea() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="relative flex h-72 w-full max-w-sm touch-none select-none flex-col items-center justify-center rounded-[1.75rem] px-6 text-center"
+          className="torn-paper relative flex h-72 w-full max-w-sm touch-none select-none flex-col items-center justify-center px-6 text-center"
           style={{
-            background: 'linear-gradient(160deg, #fffdf8 0%, #f4ebdc 100%)',
             color: '#1b1714',
-            boxShadow: '0 30px 60px -30px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.08)',
-            transform: `translateX(${dx}px) rotate(${dx / 24}deg)`,
+            transform: `translateX(${dx}px) rotate(${-1.2 + dx / 24}deg)`,
             transition: dragging ? 'none' : 'transform 320ms cubic-bezier(0.16,1,0.3,1)',
             opacity: 1 - Math.min(Math.abs(dx) / 600, 0.4),
           }}

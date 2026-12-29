@@ -2,18 +2,49 @@ import { useState } from 'react';
 import { Check, Close, Pencil, Plus, Trash } from '../components/icons';
 import { Button, ErrorText, IconButton, Screen, ScreenHeader } from '../components/ui';
 import { MIN_PLAYERS } from '../game/logic';
-import { useGame } from '../store/gameStore';
+import { pairColor, useGame } from '../store/gameStore';
 
 export function PlayersScreen() {
-  const { players, addPlayer, removePlayer, renamePlayer, goTo } = useGame();
+  const { players, addPlayer, removePlayer, renamePlayer, goTo, setPairs } = useGame();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [mode, setMode] = useState<'random' | 'manual'>('random');
+  // Parejas hechas a mano, en orden de creación.
+  const [manual, setManual] = useState<[string, string][]>([]);
+  const [picked, setPicked] = useState<string | null>(null);
 
   const odd = players.length % 2 === 1;
   const enough = players.length >= MIN_PLAYERS;
-  const canContinue = enough && !odd;
+  const validManual = manual.filter(
+    ([a, b]) => players.some((p) => p.id === a) && players.some((p) => p.id === b),
+  );
+  const pairedIds = new Map<string, number>();
+  validManual.forEach(([a, b], i) => {
+    pairedIds.set(a, i + 1);
+    pairedIds.set(b, i + 1);
+  });
+  const manualReady = enough && players.every((p) => pairedIds.has(p.id));
+  const canContinue = mode === 'manual' ? manualReady : enough && !odd;
+
+  const togglePair = (id: string) => {
+    if (pairedIds.has(id)) {
+      setManual(validManual.filter(([a, b]) => a !== id && b !== id));
+      setPicked(null);
+      return;
+    }
+    if (picked === null) {
+      setPicked(id);
+      return;
+    }
+    if (picked === id) {
+      setPicked(null);
+      return;
+    }
+    setManual([...validManual, [picked, id]]);
+    setPicked(null);
+  };
 
   const submit = () => {
     const err = addPlayer(name);
@@ -67,6 +98,53 @@ export function PlayersScreen() {
         </Button>
       </div>
       {error && <ErrorText>{error}</ErrorText>}
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {(['random', 'manual'] as const).map((m) => (
+          <button
+            key={m}
+            onClick={() => setMode(m)}
+            className={`h-10 rounded-xl border text-sm font-bold transition active:scale-[0.97] ${
+              mode === m
+                ? 'border-accent bg-accent text-white'
+                : 'border-line/15 bg-surface text-muted'
+            }`}
+          >
+            {m === 'random' ? 'Al azar' : 'A mano'}
+          </button>
+        ))}
+      </div>
+
+      {mode === 'manual' && (
+        <div className="mt-3">
+          <p className="text-sm text-muted">
+            Toca dos nombres para hacer una pareja. Toca a alguien con pareja para separarla.
+          </p>
+          <ul className="mt-3 grid grid-cols-2 gap-2">
+            {players.map((p) => {
+              const pairId = pairedIds.get(p.id);
+              return (
+                <li key={p.id}>
+                  <button
+                    onClick={() => togglePair(p.id)}
+                    className={`w-full truncate rounded-xl border px-3 py-2.5 text-sm font-bold transition active:scale-[0.97] ${
+                      pairId
+                        ? 'border-transparent text-white'
+                        : picked === p.id
+                          ? 'border-accent bg-accent-soft text-accent-ink'
+                          : 'border-line/15 bg-surface text-ink'
+                    }`}
+                    style={pairId ? { backgroundColor: pairColor(pairId) } : undefined}
+                  >
+                    {p.name}
+                    {pairId ? ` · ${pairId}` : picked === p.id ? ' · elige pareja' : ''}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       <ul className="stagger mt-4 flex-1 space-y-2">
         {players.map((p, i) => (
@@ -141,16 +219,23 @@ export function PlayersScreen() {
       </ul>
 
       <div className="dock space-y-2">
-        {odd && (
+        {mode === 'random' && odd && (
           <p className="rounded-xl bg-amber-500/15 px-3 py-2 text-sm font-semibold text-amber-700 dark:text-amber-300">
             Hay un número impar de jugadores: falta o sobra uno.
           </p>
         )}
-        {!odd && !enough && (
+        {mode === 'random' && !odd && !enough && (
           <p className="text-center text-sm text-muted">
             {players.length === 0
               ? `Necesitas al menos ${MIN_PLAYERS} jugadores.`
               : `Faltan ${MIN_PLAYERS - players.length} para empezar.`}
+          </p>
+        )}
+        {mode === 'manual' && !manualReady && (
+          <p className="text-center text-sm text-muted">
+            {players.length < MIN_PLAYERS
+              ? `Necesitas al menos ${MIN_PLAYERS} jugadores.`
+              : 'Faltan jugadores sin pareja.'}
           </p>
         )}
         {canContinue && (
@@ -162,9 +247,16 @@ export function PlayersScreen() {
           size="xl"
           className="w-full"
           disabled={!canContinue}
-          onClick={() => goTo('roulette')}
+          onClick={() => {
+            if (mode === 'manual') {
+              setPairs(
+                validManual.map(([a, b]) => ({ id: 0, playerIds: [a, b] as [string, string] })),
+              );
+            }
+            goTo('roulette');
+          }}
         >
-          Sortear parejas
+          {mode === 'manual' ? 'Usar estas parejas' : 'Sortear parejas'}
         </Button>
       </div>
     </Screen>
